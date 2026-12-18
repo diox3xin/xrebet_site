@@ -158,10 +158,10 @@
     .card-label strong { display: block; font: 500 19px Oswald, sans-serif; text-transform: uppercase; }
     .card-label small { color: #d0445a; font-size: 9px; }
 
-    .tensor-group { min-width: 0; }
-    .tensor-group h3 { margin: 0 0 10px; font: 500 21px Oswald, sans-serif; }
-    .tensor-gallery { border: 1px solid var(--line); background: var(--panel); }
-    .tensor-window { position: relative; aspect-ratio: 3 / 4; background: #080808; }
+    #tensor .library-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 430px), 1fr)); }
+    .tensor-group { justify-self: center; width: min(100%, 560px); min-width: 0; }
+    .tensor-group h3 { margin: 0 4.5%; font: 500 23px Oswald, sans-serif; }
+    .tensor-window { position: relative; aspect-ratio: 3 / 4; }
     .tensor-window::after {
       content: "";
       position: absolute;
@@ -184,33 +184,64 @@
       height: 100%;
       object-fit: contain;
     }
-    .tensor-link, .tensor-controls button {
+    .tensor-controls {
       display: grid;
-      place-items: center;
+      grid-template-columns: 18% 64% 18%;
+      align-items: center;
+      aspect-ratio: 2.65;
+      margin: -4% 4.5% 0;
+      background: url("assets/tensor/controls.png") center / 100% auto no-repeat;
+    }
+    .tensor-link, .tensor-controls button {
       min-height: 44px;
-      border: 1px solid var(--red);
-      background: var(--panel);
       color: var(--paper);
-      font: inherit;
+      text-align: center;
       cursor: pointer;
     }
-    .tensor-link { margin: 10px; text-decoration: none; }
-    .tensor-link:hover, .tensor-controls button:not([aria-disabled="true"]):hover { background: #772439; }
+    .tensor-link {
+      grid-column: 2;
+      grid-row: 1;
+      display: grid;
+      place-items: center;
+      padding: 4px;
+      font: 500 clamp(16px, 4vw, 25px)/1.15 Oswald, sans-serif;
+      text-decoration: none;
+      text-shadow: 0 1px 3px #000;
+    }
+    .tensor-link:hover { text-decoration: underline; text-underline-offset: .22em; }
+    .tensor-controls button {
+      position: relative;
+      grid-row: 1;
+      align-self: stretch;
+      width: 100%;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      font: 500 clamp(22px, 5vw, 34px)/1 Oswald, sans-serif;
+    }
+    .tensor-controls button:first-child { grid-column: 1; }
+    .tensor-controls button:last-child { grid-column: 3; }
+    .tensor-controls button span {
+      position: absolute;
+      top: 71%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      text-shadow: 0 1px 3px #000;
+    }
+    .tensor-controls button[aria-disabled="true"] { cursor: default; }
+    .tensor-controls button[aria-disabled="true"] span { opacity: .45; }
+    .tensor-controls button:not([aria-disabled="true"]):hover span { color: #fff; }
     .tensor-link:focus-visible, .tensor-controls button:focus-visible {
       outline: 2px solid var(--paper);
       outline-offset: -4px;
     }
-    .tensor-controls {
-      display: grid;
-      grid-template-columns: 44px 1fr 44px;
-      align-items: center;
-      gap: 8px;
-      padding: 0 10px 10px;
-      text-align: center;
-      color: var(--muted);
+    .tensor-count {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
     }
-    .tensor-controls[hidden] { display: none; }
-    .tensor-controls button[aria-disabled="true"] { opacity: .45; cursor: default; }
 
     .empty {
       min-height: 220px;
@@ -314,15 +345,13 @@
   <template id="tensor-group">
     <article class="tensor-group">
       <h3></h3>
-      <div class="tensor-gallery">
-        <div class="tensor-window"><div class="tensor-track"></div></div>
+      <div class="tensor-window"><div class="tensor-track"></div></div>
+      <div class="tensor-controls">
+        <button type="button" aria-label="Предыдущая картинка" hidden><span aria-hidden="true">‹</span></button>
         <a class="tensor-link">перейти к меше</a>
-        <div class="tensor-controls" hidden>
-          <button type="button" aria-label="Предыдущая картинка">←</button>
-          <span aria-live="polite"></span>
-          <button type="button" aria-label="Следующая картинка">→</button>
-        </div>
+        <button type="button" aria-label="Следующая картинка" hidden><span aria-hidden="true">›</span></button>
       </div>
+      <span class="tensor-count" aria-live="polite"></span>
     </article>
   </template>
 
@@ -383,9 +412,9 @@
       const card = tensorGroup.content.firstElementChild.cloneNode(true);
       const heading = card.querySelector('h3');
       const track = card.querySelector('.tensor-track');
-      const link = card.querySelector('.tensor-link');
       const controls = card.querySelector('.tensor-controls');
-      const [previous, counter, next] = controls.children;
+      const [previous, link, next] = controls.children;
+      const counter = card.querySelector('.tensor-count');
       const slides = item.images.map((image, imageIndex) => {
         const slide = tensorSlide.content.firstElementChild.cloneNode(true);
         const preview = slide.firstElementChild;
@@ -402,7 +431,8 @@
 
       if (slides.length > 1) {
         let current = 0;
-        controls.hidden = false;
+        previous.hidden = false;
+        next.hidden = false;
 
         function showPosition(position) {
           current = position;
