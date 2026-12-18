@@ -192,6 +192,7 @@
       margin: -4% 4.5% 0;
       background: url("assets/tensor/controls.png") center / 100% auto no-repeat;
     }
+    .tensor-controls[data-single] { background-image: url("assets/tensor/control-single.png"); }
     .tensor-link, .tensor-controls button {
       min-height: 44px;
       color: var(--paper);
@@ -207,6 +208,11 @@
       font: 500 clamp(16px, 4vw, 25px)/1.15 Oswald, sans-serif;
       text-decoration: none;
       text-shadow: 0 1px 3px #000;
+    }
+    .tensor-controls[data-single] .tensor-link {
+      grid-column: 1 / -1;
+      align-self: stretch;
+      padding-inline: 18%;
     }
     .tensor-link:hover { text-decoration: underline; text-underline-offset: .22em; }
     .tensor-controls button {
@@ -437,6 +443,7 @@
       card.setAttribute('aria-labelledby', heading.id);
       track.append(...slides);
       link.href = item.images[0].url;
+      controls.toggleAttribute('data-single', slides.length === 1);
 
       if (slides.length > 1) {
         let current = 0;
