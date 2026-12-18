@@ -412,15 +412,9 @@
     const filter = document.querySelector('#filter');
     const tensorGroup = document.querySelector('#tensor-group');
     const tensorSlide = document.querySelector('#tensor-slide');
-    const groupOrdinals = [
-      'первая', 'вторая', 'третья', 'четвёртая', 'пятая', 'шестая', 'седьмая',
-      'восьмая', 'девятая', 'десятая', 'одиннадцатая', 'двенадцатая',
-      'тринадцатая', 'четырнадцатая', 'пятнадцатая', 'шестнадцатая',
-      'семнадцатая', 'восемнадцатая', 'девятнадцатая', 'двадцатая'
-    ];
 
-    function groupName(index) {
-      return `${groupOrdinals[index] ?? `${index + 1}-я`} группа`;
+    function tensorTag(item) {
+      return item.images.length === 1 ? '#меша' : '#набормешей';
     }
 
     function renderTensorGroup(item, index) {
@@ -438,7 +432,7 @@
         return slide;
       });
 
-      heading.textContent = groupName(index);
+      heading.textContent = tensorTag(item);
       heading.id = `tensor-group-${index + 1}`;
       card.setAttribute('aria-labelledby', heading.id);
       track.append(...slides);
@@ -486,9 +480,9 @@
       Object.entries(library).forEach(([section, items]) => {
         const grid = document.querySelector(`[data-grid="${section}"]`);
         const sectionElement = document.querySelector(`[data-section="${section}"]`);
-        const visible = filter.value !== 'all' && filter.value !== section ? [] : [...items.entries()].filter(([index, item]) => {
-          const title = section === 'tensor' ? groupName(index) : '';
-          return [title, item.title, item.type, item.description].join(' ').toLowerCase().includes(query);
+        const visible = filter.value !== 'all' && filter.value !== section ? [] : [...items.entries()].filter(([, item]) => {
+          const tag = section === 'tensor' ? tensorTag(item) : '';
+          return [tag, item.title, item.type, item.description].join(' ').toLowerCase().includes(query);
         });
 
         sectionElement.hidden = filter.value !== 'all' && filter.value !== section;
