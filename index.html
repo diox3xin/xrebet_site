@@ -158,6 +158,52 @@
     .card-label strong { display: block; font: 500 19px Oswald, sans-serif; text-transform: uppercase; }
     .card-label small { color: #d0445a; font-size: 9px; }
 
+    .tensor-group { min-width: 0; }
+    .tensor-group h3 { margin: 0 0 10px; font: 500 21px Oswald, sans-serif; }
+    .tensor-gallery { border: 1px solid var(--line); background: var(--panel); }
+    .tensor-track {
+      position: relative;
+      display: flex;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: none;
+    }
+    .tensor-slide { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; }
+    .tensor-slide img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      object-fit: contain;
+      background: #080808;
+    }
+    .tensor-link, .tensor-controls button {
+      display: grid;
+      place-items: center;
+      min-height: 44px;
+      border: 1px solid var(--red);
+      background: var(--panel);
+      color: var(--paper);
+      font: inherit;
+      cursor: pointer;
+    }
+    .tensor-link { margin: 10px; text-decoration: none; }
+    .tensor-link:hover, .tensor-controls button:not([aria-disabled="true"]):hover { background: #772439; }
+    .tensor-link:focus-visible, .tensor-controls button:focus-visible {
+      outline: 2px solid var(--paper);
+      outline-offset: -4px;
+    }
+    .tensor-controls {
+      display: grid;
+      grid-template-columns: 44px 1fr 44px;
+      align-items: center;
+      gap: 8px;
+      padding: 0 10px 10px;
+      text-align: center;
+      color: var(--muted);
+    }
+    .tensor-controls[hidden] { display: none; }
+    .tensor-controls button[aria-disabled="true"] { opacity: .45; cursor: default; }
+
     .empty {
       min-height: 220px;
       border: 1px dashed #8b3041;
@@ -257,28 +303,144 @@
     <footer class="footer"><span>xrebet / personal archive</span><span>red / black / dust</span></footer>
   </div>
 
+  <template id="tensor-group">
+    <article class="tensor-group">
+      <h3></h3>
+      <div class="tensor-gallery">
+        <div class="tensor-track"></div>
+        <div class="tensor-controls" hidden>
+          <button type="button" aria-label="Предыдущая картинка">←</button>
+          <span aria-live="polite"></span>
+          <button type="button" aria-label="Следующая картинка">→</button>
+        </div>
+      </div>
+    </article>
+  </template>
+
+  <template id="tensor-slide">
+    <div class="tensor-slide">
+      <img loading="lazy" decoding="async" alt="">
+      <a class="tensor-link">перейти к меше</a>
+    </div>
+  </template>
+
   <script>
     const library = {
       novel: [],
       nano: [],
-      tensor: []
+      tensor: [
+        {
+          images: [
+            {
+              src: 'assets/tensor/group-01/01.png',
+              alt: 'Крылатый персонаж со сложенными у лица ладонями среди красных глаз',
+              url: 'https://tensor.art/images/1042682115432425955?post_id=1042682097178791572&source_id=v1._r-_rnhAGJ3scrLatEGuCksX4xOHyeGsGB9n87z1dyE'
+            },
+            {
+              src: 'assets/tensor/group-01/02.png',
+              alt: 'Крылатый персонаж с цепочкой на плече на красном фоне',
+              url: 'https://tensor.art/images/1042682115432425954?post_id=1042682097178791572&source_id=v1._r-_rnhAGJ3scrLatEGuCksX4xOHyeGsGB9n87z1dyE'
+            },
+            {
+              src: 'assets/tensor/group-01/03.png',
+              alt: 'Крылатый персонаж с переплетёнными пальцами на тёмно-бирюзовом фоне',
+              url: 'https://tensor.art/images/1042682115432425953?post_id=1042682097178791572&source_id=v1._r-_rnhAGJ3scrLatEGuCksX4xOHyeGsGB9n87z1dyE'
+            },
+            {
+              src: 'assets/tensor/group-01/04.png',
+              alt: 'Портрет улыбающегося персонажа со сложенными руками среди красных глаз',
+              url: 'https://tensor.art/images/1042682115432425952?post_id=1042682097178791572&source_id=v1._r-_rnhAGJ3scrLatEGuCksX4xOHyeGsGB9n87z1dyE'
+            }
+          ]
+        }
+      ]
     };
 
     const search = document.querySelector('#search');
     const filter = document.querySelector('#filter');
+    const tensorGroup = document.querySelector('#tensor-group');
+    const tensorSlide = document.querySelector('#tensor-slide');
+    const groupOrdinals = [
+      'первая', 'вторая', 'третья', 'четвёртая', 'пятая', 'шестая', 'седьмая',
+      'восьмая', 'девятая', 'десятая', 'одиннадцатая', 'двенадцатая',
+      'тринадцатая', 'четырнадцатая', 'пятнадцатая', 'шестнадцатая',
+      'семнадцатая', 'восемнадцатая', 'девятнадцатая', 'двадцатая'
+    ];
+
+    function groupName(index) {
+      return `${groupOrdinals[index] ?? `${index + 1}-я`} группа`;
+    }
+
+    function renderTensorGroup(item, index) {
+      const card = tensorGroup.content.firstElementChild.cloneNode(true);
+      const heading = card.querySelector('h3');
+      const track = card.querySelector('.tensor-track');
+      const controls = card.querySelector('.tensor-controls');
+      const [previous, counter, next] = controls.children;
+      const slides = item.images.map((image, imageIndex) => {
+        const slide = tensorSlide.content.firstElementChild.cloneNode(true);
+        const [preview, link] = slide.children;
+        preview.src = image.src;
+        preview.alt = image.alt || `Картинка ${imageIndex + 1}`;
+        link.href = image.url;
+        return slide;
+      });
+
+      heading.textContent = groupName(index);
+      heading.id = `tensor-group-${index + 1}`;
+      card.setAttribute('aria-labelledby', heading.id);
+      track.append(...slides);
+
+      if (slides.length > 1) {
+        let current = 0;
+        controls.hidden = false;
+
+        function showPosition(position) {
+          current = position;
+          counter.textContent = `${current + 1} / ${slides.length}`;
+          previous.setAttribute('aria-disabled', current === 0);
+          next.setAttribute('aria-disabled', current === slides.length - 1);
+          slides.forEach((slide, slideIndex) => {
+            slide.inert = slideIndex !== current;
+          });
+        }
+
+        function move(step) {
+          const target = slides[current + step];
+          if (target) {
+            track.scrollLeft = target.offsetLeft;
+            showPosition(current + step);
+          }
+        }
+
+        previous.addEventListener('click', () => move(-1));
+        next.addEventListener('click', () => move(1));
+        track.addEventListener('scroll', () => {
+          const position = Math.round(track.scrollLeft / track.clientWidth);
+          if (slides[position] && position !== current) showPosition(position);
+        }, { passive: true });
+        showPosition(0);
+      }
+
+      return card;
+    }
 
     function render() {
       const query = search.value.trim().toLowerCase();
       Object.entries(library).forEach(([section, items]) => {
         const grid = document.querySelector(`[data-grid="${section}"]`);
         const sectionElement = document.querySelector(`[data-section="${section}"]`);
-        const visible = filter.value !== 'all' && filter.value !== section ? [] : items.filter(item => {
-          const text = `${item.title} ${item.type} ${item.description || ''}`.toLowerCase();
-          return text.includes(query);
+        const visible = filter.value !== 'all' && filter.value !== section ? [] : [...items.entries()].filter(([index, item]) => {
+          const title = section === 'tensor' ? groupName(index) : '';
+          return [title, item.title, item.type, item.description].join(' ').toLowerCase().includes(query);
         });
 
         sectionElement.hidden = filter.value !== 'all' && filter.value !== section;
-        grid.innerHTML = visible.length ? visible.map(item => `
+        if (section === 'tensor' && visible.length) {
+          grid.replaceChildren(...visible.map(([index, item]) => renderTensorGroup(item, index)));
+          return;
+        }
+        grid.innerHTML = visible.length ? visible.map(([, item]) => `
           <article class="frame-card">
             <div class="preview"><img src="${item.image}" alt="${item.title}"></div>
             <img class="frame" src="assets/frame.png" alt="">
